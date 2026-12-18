@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rimay &amp; Aru — Conversación en Quechua Sureño y Aimara</title>
+  <style>
+    :root {
+      --bg-app: #faf7f2;
+      --bg-sidebar: #f2ece1;
+      --bg-card: #ffffff;
+      --bg-user: #2f5241;
+      --text-user: #ffffff;
+      --text-main: #1f2421;
+      --text-muted: #5c665f;
+      --accent: #b85d19;
+      --accent-soft: #f7e8dc;
+      --border: #e3dacb;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --shadow: 0 2px 10px rgba(31, 36, 33, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-app);
+      color: var(--text-main);
+      height: 100dvh;
+      display: flex;
+      overflow: hidden;
+    }
+
+    .sidebar {
+      width: 280px;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.25s ease, width 0.25s ease;
+      z-index: 30;
+    }
+
+    .sidebar.collapsed {
+      width: 0;
+      min-width: 0;
+      overflow: hidden;
+      border-right: none;
+    }
+
+    .sidebar-header {
+      padding: 14px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .btn-new-chat {
+      flex: 1;
+      background: var(--bg-user);
+      color: var(--text-user);
+      border: none;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-icon {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+
+    .sidebar-controls {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.85rem;
+    }
+
+    .control-group label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    select, .mode-toggle {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 0.88rem;
+    }
+
+    .mode-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      font-weight: 500;
+    }
+
+    .history-section {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 12px;
+    }
+
+    .history-title {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+      padding: 0 4px;
+    }
+
+    .history-item {
+      padding: 9px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.86rem;
+      color: var(--text-main);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .history-item:hover, .history-item.active {
+      background: var(--bg-card);
+      box-shadow: var(--shadow);
+    }
+
+    .history-item span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .btn-del {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.85rem;
+      padding: 2px 5px;
+      border-radius: 5px;
+    }
+
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .topbar {
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(250, 247, 242, 0.92);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 1.02rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid #ead0ba;
+    }
+
+    .chat-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 18px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      max-width: 860px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .welcome {
+      margin: auto 0;
+      text-align: center;
+      padding: 20px 10px;
+    }
+
+    .welcome h1 {
+      font-size: 1.65rem;
+      margin-bottom: 8px;
+    }
+
+    .welcome p {
+      color: var(--text-muted);
+      font-size: 0.96rem;
+      max-width: 540px;
+      margin: 0 auto 24px;
+      line-height: 1.5;
+    }
+
+    .suggestions-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      text-align: left;
+    }
+
+    .suggestion-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+    }
+
+    .suggestion-card:hover {
+      border-color: var(--accent);
+    }
+
+    .suggestion-card strong {
+      display: block;
+      font-size: 0.9rem;
+      margin-bottom: 4px;
+      color: var(--accent);
+    }
+
+    .suggestion-card span {
+      font-size: 0.85rem;
+      line-height: 1.4;
+    }
+
+    .message {
+      display: flex;
+      flex-direction: column;
+      max-width: 85%;
+      gap: 6px;
+    }
+
+    .message.user {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+
+    .message.assistant {
+      align-self: flex-start;
+      align-items: flex-start;
+    }
+
+    .bubble {
+      padding: 13px 16px;
+      border-radius: 16px;
+      line-height: 1.55;
+      font-size: 0.95rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .message.user .bubble {
+      background: var(--bg-user);
+      color: var(--text-user);
+      border-bottom-right-radius: 4px;
+    }
+
+    .message.assistant .bubble {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+      box-shadow: var(--shadow);
+    }
+
+    .sub-note {
+      margin-top: 10px;
+      padding-left: 11px;
+      border-left: 3px solid var(--accent);
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      line-height: 1.45;
+    }
+
+    .msg-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-left: 4px;
+    }
+
+    .action-chip {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .extra-box {
+      margin-top: 4px;
+      background: #fdfaf5;
+      border: 1px dashed #d4c4ad;
+      border-radius: 10px;
+      padding: 10px 13px;
+      font-size: 0.84rem;
+      line-height: 1.48;
+      white-space: pre-wrap;
+    }
+
+    .composer-wrapper {
+      border-top: 1px solid var(--border);
+      background: var(--bg-app);
+      padding: 10px 18px 16px;
+    }
+
+    .composer-inner {
+      max-width: 860px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .dictation-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--danger-soft);
+      border: 1px solid #fca5a5;
+      color: var(--danger);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+
+    .dictation-banner.active { display: flex; }
+
+    .dictation-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pulse-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--danger);
+      animation: pulse 1.1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.25); }
+    }
+
+    .btn-annotate {
+      background: var(--danger);
+      color: #fff;
+      border: none;
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .andino-keyboard {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .key-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-size: 0.84rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .key-hint {
+      margin-left: auto;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .input-bar {
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 10px;
+      box-shadow: var(--shadow);
+    }
+
+    textarea {
+      flex: 1;
+      border: none;
+      outline: none;
+      resize: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 0.95rem;
+      line-height: 1.45;
+      max-height: 150px;
+      min-height: 24px;
+      color: var(--text-main);
+    }
+
+    .btn-mic, .btn-send {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 13px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn-mic {
+      background: var(--bg-sidebar);
+      color: var(--text-main);
+    }
+
+    .btn-mic.recording {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    .btn-send {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    @media (max-width: 768px) {
+      .sidebar {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        transform: translateX(-100%);
+        width: 270px;
+      }
+      .sidebar.open { transform: translateX(0); }
+      .sidebar.collapsed { width: 270px; transform: translateX(-100%); }
+      .message { max-width: 94%; }
+    }
+  </style>
+</head>
+<body>
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-header">
+      <button id="newChatBtn" class="btn-new-chat">+ Musuq / Machaq</button>
+      <button id="closeSidebarBtn" class="btn-icon" title="Ocultar menú">✕</button>
+    </div>
+
+    <div class="sidebar-controls">
+      <div class="control-group">
+        <label for="langSelect">Idioma / Simi - Aru</label>
+        <select id="langSelect">
+          <option value="quechua-qullaw">Quechua Sureño (Qullaw)</option>
+          <option value="quechua-chanka">Quechua Sureño (Chanka)</option>
+          <option value="quechua-estandar">Quechua Sureño (Estándar)</option>
+          <option value="aymara">Aimara</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label>Estilo de respuesta</label>
+        <button id="immersionToggle" class="mode-toggle" type="button">
+          <span id="immersionLabel">Modo: Bilingüe</span>
+          <strong id="immersionTag">Bilingüe</strong>
+        </button>
+      </div>
+    </div>
+
+    <div class="history-section">
+      <div class="history-title">Conversaciones</div>
+      <div id="historyList"></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="openSidebarBtn" class="btn-icon" title="Menú">☰</button>
+        <div class="brand-title">
+          <span>Rimay &amp; Aru</span>
+          <span id="activeLangBadge" class="badge">Quechua Sureño (Qullaw)</span>
+        </div>
+      </div>
+    </header>
+
+    <div id="chatContainer" class="chat-container">
+      <div id="welcomeScreen" class="welcome">
+        <h1 id="welcomeTitle">Allillanchu, rimarisun?</h1>
+        <p id="welcomeDesc">
+          Conversa sobre cualquier tema en Quechua Sureño o Aimara como en una charla normal.
+        </p>
+        <div id="suggestionsGrid" class="suggestions-grid"></div>
+      </div>
+    </div>
+
+    <div class="composer-wrapper">
+      <div class="composer-inner">
+        <div id="dictationBanner" class="dictation-banner">
+          <div class="dictation-left">
+            <span class="pulse-dot"></span>
+            <span id="dictationStatus">Escuchando... (0s)</span>
+          </div>
+          <button id="annotateBtn" class="btn-annotate" type="button">Anotar texto</button>
+        </div>
+
+        <div id="andinoKeyboard" class="andino-keyboard" aria-label="Teclado andino"></div>
+
+        <div class="input-bar">
+          <textarea
+            id="promptInput"
+            rows="1"
+            placeholder="Escribe en Quechua, Aimara o Español sobre cualquier tema..."
+          ></textarea>
+          <button id="micBtn" class="btn-mic" type="button" title="Dictar al cuadro de texto">
+            🎤 <span id="micBtnText">Dictar</span>
+          </button>
+          <button id="sendBtn" class="btn-send" type="button">↑</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const STORAGE_KEYS = {
+      CHATS: "rimay_aru_chats_v5",
+      LANG: "rimay_aru_lang_v5",
+      IMMERSION: "rimay_aru_immersion_v5"
+    };
+
+    const ANDINO_KEYS = ["'", "ch'", "k'", "p'", "q'", "t'", "qh", "kh", "ph", "ll", "ñ", "¿", "¡"];
+
+    const SUGGESTIONS = {
+      "quechua-qullaw": [
+        { title: "Napaykuy", prompt: "¡Allillanchu! ¿Imaynataq p'unchayniyki purichkan?" },
+        { title: "Yachaymanta", prompt: "¿Imaynataq allinta yachakuyta atinchik?" },
+        { title: "Rurapayay", prompt: "¿Imaynataq musuq rurapayaykuna yanapawanchik?" },
+        { title: "Ima tapukuypas", prompt: "¿Imataq allin kawsay niyta munan?" }
+      ],
+      "quechua-chanka": [
+        { title: "Napaykuy", prompt: "¡Allillanchu! ¿Imaynataq punchayniyki kachkan?" },
+        { title: "Yachaymanta", prompt: "¿Imaynataq allinta yachayta atinchik?" },
+        { title: "Kawsaymanta", prompt: "¿Imaynataq runakuna yanapanakunchik?" },
+        { title: "Ima tapukuypas", prompt: "¿Imataq allin kawsay?" }
+      ],
+      "quechua-estandar": [
+        { title: "Napaykuy", prompt: "¡Allillanchu! Rimarisun ima yuyaymantapas." },
+        { title: "Yachaymanta", prompt: "¿Imaynataq allinta yachakuyta atinchik?" },
+        { title: "Rurapayay", prompt: "¿Imaynataq rurapayayqa yanapan?" },
+        { title: "Ima tapukuypas", prompt: "¿Imataq allin kawsay?" }
+      ],
+      "aymara": [
+        { title: "Aruskipañataki", prompt: "¡Kamisaraki! ¿Kunjamasa uruxa saraski?" },
+        { title: "Yatiqañataxa", prompt: "¿Kunjamasa suma yatiqañatakixa wakichasiñaxa?" },
+        { title: "Jakawisa", prompt: "¿Kunjamasa markasana jaqinakaxa yanapasipxixa?" },
+        { title: "Kuna jiskt'sa", prompt: "¿Kunjamasa suma jakañaxa?" }
+      ]
+    };
+
+    let state = {
+      lang: localStorage.getItem(STORAGE_KEYS.LANG) || "quechua-qullaw",
+      immersion: localStorage.getItem(STORAGE_KEYS.IMMERSION) === "true",
+      chats: JSON.parse(localStorage.getItem(STORAGE_KEYS.CHATS) || "[]"),
+      currentChatId: null,
+      isGenerating: false,
+      isRecording: false,
+      mediaRecorder: null,
+      audioChunks: [],
+      dictationSeconds: 0,
+      dictationTimer: null
+    };
+
+    const els = {
+      sidebar: document.getElementById("sidebar"),
+      openSidebarBtn: document.getElementById("openSidebarBtn"),
+      closeSidebarBtn: document.getElementById("closeSidebarBtn"),
+      newChatBtn: document.getElementById("newChatBtn"),
+      langSelect: document.getElementById("langSelect"),
+      immersionToggle: document.getElementById("immersionToggle"),
+      immersionLabel: document.getElementById("immersionLabel"),
+      immersionTag: document.getElementById("immersionTag"),
+      historyList: document.getElementById("historyList"),
+      activeLangBadge: document.getElementById("activeLangBadge"),
+      chatContainer: document.getElementById("chatContainer"),
+      welcomeScreen: document.getElementById("welcomeScreen"),
+      welcomeTitle: document.getElementById("welcomeTitle"),
+      welcomeDesc: document.getElementById("welcomeDesc"),
+      suggestionsGrid: document.getElementById("suggestionsGrid"),
+      andinoKeyboard: document.getElementById("andinoKeyboard"),
+      promptInput: document.getElementById("promptInput"),
+      micBtn: document.getElementById("micBtn"),
+      micBtnText: document.getElementById("micBtnText"),
+      sendBtn: document.getElementById("sendBtn"),
+      dictationBanner: document.getElementById("dictationBanner"),
+      dictationStatus: document.getElementById("dictationStatus"),
+      annotateBtn: document.getElementById("annotateBtn")
+    };
+
+    function buildSystemPrompt() {
+      const langMap = {
+        "quechua-qullaw": "Quechua Sureño variante Qullaw, usando consonantes glotalizadas (') y aspiradas (h) donde corresponda.",
+        "quechua-chanka": "Quechua Sureño variante Chanka, usando consonantes simples sin glotalizadas ni aspiradas.",
+        "quechua-estandar": "Quechua Sureño estandarizado, con formas completas y conservadas (-chka, -nchik, -pti, -m/-mi, -p/-pa).",
+        "aymara": "Aimara (Aymar Aru), usando alfabeto trivocálico (a, i, u), consonantes glotalizadas y aspiradas, y vocales largas con diéresis (ä, ï, ü) cuando corresponda."
+      };
+
+      const formatRule = state.immersion
+        ? "Responde en la lengua originaria seleccionada en un tono natural y cercano, sin traducción al español salvo que la pidan."
+        : "Escribe en la lengua originaria seleccionada en la parte principal, y en una línea aparte al final pon exactamente 'EXPLICACION: ' seguido de una traducción o explicación breve en español.";
+
+      return [
+        "Eres Rimay & Aru, un interlocutor cercano y natural que conversa de cualquier tema como en una charla normal.",
+        `Idioma y variante: ${langMap[state.lang]}`,
+        "Guía de estilo: usa ortografía trivocálica (a, i, u), conserva morfemas completos y conectores naturales, y responde cualquier pregunta con soltura.",
+        formatRule
+      ].join("\n");
+    }
+
+    function splitReply(rawText) {
+      const marker = "EXPLICACION:";
+      const idx = rawText.indexOf(marker);
+      if (idx === -1) return { main: rawText.trim(), note: "" };
+      return {
+        main: rawText.slice(0, idx).trim(),
+        note: rawText.slice(idx + marker.length).trim()
+      };
+    }
+
+    function saveChats() {
+      localStorage.setItem(STORAGE_KEYS.CHATS, JSON.stringify(state.chats));
+      renderHistory();
+    }
+
+    function getCurrentChat() {
+      return state.chats.find((c) => c.id === state.currentChatId) || null;
+    }
+
+    function createNewChat() {
+      const id = "chat_" + Date.now();
+      state.chats.unshift({
+        id,
+        title: state.lang === "aymara" ? "Machaq aruskipäwi" : "Musuq rimanakuy",
+        messages: []
+      });
+      state.currentChatId = id;
+      saveChats();
+      renderChat();
+    }
+
+    function renderHistory() {
+      els.historyList.innerHTML = "";
+      state.chats.forEach((chat) => {
+        const div = document.createElement("div");
+        div.className = "history-item" + (chat.id === state.currentChatId ? " active" : "");
+        const span = document.createElement("span");
+        span.textContent = chat.title;
+        span.addEventListener("click", () => {
+          state.currentChatId = chat.id;
+          renderHistory();
+          renderChat();
+          if (window.innerWidth <= 768) els.sidebar.classList.remove("open");
+        });
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "btn-del";
+        delBtn.textContent = "🗑";
+        delBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          state.chats = state.chats.filter((c) => c.id !== chat.id);
+          if (state.currentChatId === chat.id) state.currentChatId = state.chats[0]?.id || null;
+          saveChats();
+          renderChat();
+        });
+
+        div.appendChild(span);
+        div.appendChild(delBtn);
+        els.historyList.appendChild(div);
+      });
+    }
+
+    function renderSuggestions() {
+      const list = SUGGESTIONS[state.lang] || SUGGESTIONS["quechua-qullaw"];
+      els.suggestionsGrid.innerHTML = "";
+      list.forEach((item) => {
+        const card = document.createElement("div");
+        card.className = "suggestion-card";
+        card.innerHTML = `<strong>${item.title}</strong><span>${item.prompt}</span>`;
+        card.addEventListener("click", () => {
+          els.promptInput.value = item.prompt;
+          autoResizeTextarea();
+          sendMessage();
+        });
+        els.suggestionsGrid.appendChild(card);
+      });
+    }
+
+    function updateHeaderAndModes() {
+      els.langSelect.value = state.lang;
+      localStorage.setItem(STORAGE_KEYS.LANG, state.lang);
+      localStorage.setItem(STORAGE_KEYS.IMMERSION, String(state.immersion));
+
+      const labels = {
+        "quechua-qullaw": "Quechua Sureño (Qullaw)",
+        "quechua-chanka": "Quechua Sureño (Chanka)",
+        "quechua-estandar": "Quechua Sureño (Estándar)",
+        "aymara": "Aimara"
+      };
+      els.activeLangBadge.textContent = labels[state.lang];
+
+      if (state.immersion) {
+        els.immersionLabel.textContent = "Modo: Inmersión";
+        els.immersionTag.textContent = "Inmersión";
+      } else {
+        els.immersionLabel.textContent = "Modo: Bilingüe";
+        els.immersionTag.textContent = "Bilingüe";
+      }
+
+      if (state.lang === "aymara") {
+        els.welcomeTitle.textContent = "¡Kamisaraki! ¿Kunjamasa uruxa saraski?";
+        els.welcomeDesc.textContent = "Aymar aruta kuna tuqitsa aruskipañäni, normal aruskipawjama.";
+      } else {
+        els.welcomeTitle.textContent = "¡Allillanchu! ¿Imaynataq kachkanki?";
+        els.welcomeDesc.textContent = "Rimarisun ima yuyaymantapas, normal rimanakuyhinalla.";
+      }
+
+      renderSuggestions();
+    }
+
+    function renderChat() {
+      const chat = getCurrentChat();
+      const hasMessages = chat && chat.messages.length > 0;
+
+      Array.from(els.chatContainer.children).forEach((child) => {
+        if (child.id !== "welcomeScreen") child.remove();
+      });
+
+      els.welcomeScreen.style.display = hasMessages ? "none" : "block";
+      if (!hasMessages) return;
+
+      chat.messages.forEach((msg) => {
+        const msgEl = document.createElement("div");
+        msgEl.className = `message ${msg.role}`;
+
+        const bubble = document.createElement("div");
+        bubble.className = "bubble";
+
+        if (msg.role === "assistant") {
+          const { main, note } = splitReply(msg.text);
+          bubble.appendChild(document.createTextNode(main));
+          if (note) {
+            const noteEl = document.createElement("div");
+            noteEl.className = "sub-note";
+            noteEl.textContent = note;
+            bubble.appendChild(noteEl);
+          }
+        } else {
+          bubble.textContent = msg.text;
+        }
+
+        msgEl.appendChild(bubble);
+
+        if (msg.role === "assistant") {
+          const actions = document.createElement("div");
+          actions.className = "msg-actions";
+
+          const copyBtn = document.createElement("button");
+          copyBtn.className = "action-chip";
+          copyBtn.textContent = "Copiar";
+          copyBtn.addEventListener("click", () => {
+            navigator.clipboard?.writeText(msg.text);
+            copyBtn.textContent = "Copiado";
+            setTimeout(() => (copyBtn.textContent = "Copiar"), 1400);
+          });
+
+          const explainBtn = document.createElement("button");
+          explainBtn.className = "action-chip";
+          explainBtn.textContent = "Explicar palabras";
+
+          const extraBox = document.createElement("div");
+          extraBox.className = "extra-box";
+          extraBox.style.display = msg.explanation ? "block" : "none";
+          if (msg.explanation) extraBox.textContent = msg.explanation;
+
+          explainBtn.addEventListener("click", async () => {
+            if (msg.explanation) {
+              extraBox.style.display = extraBox.style.display === "none" ? "block" : "none";
+              return;
+            }
+            explainBtn.textContent = "Explicando...";
+            const exp = await explainWords(msg.text);
+            msg.explanation = exp;
+            extraBox.textContent = exp;
+            extraBox.style.display = "block";
+            explainBtn.textContent = "Explicar palabras";
+            saveChats();
+          });
+
+          actions.appendChild(copyBtn);
+          actions.appendChild(explainBtn);
+          msgEl.appendChild(actions);
+          msgEl.appendChild(extraBox);
+        }
+
+        els.chatContainer.appendChild(msgEl);
+      });
+
+      els.chatContainer.scrollTop = els.chatContainer.scrollHeight;
+    }
+
+    async function explainWords(text) {
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: "Explica brevemente las palabras clave, raíces y sufijos de forma sencilla en español.",
+            contents: [{ role: "user", parts: [{ text }] }]
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Error");
+        return data.text || "";
+      } catch (err) {
+        return `No se pudo explicar: ${err.message}`;
+      }
+    }
+
+    async function sendMessage() {
+      if (state.isGenerating) return;
+      const text = els.promptInput.value.trim();
+      if (!text) return;
+
+      if (!getCurrentChat()) createNewChat();
+      const chat = getCurrentChat();
+
+      if (chat.messages.length === 0) {
+        chat.title = text.slice(0, 34) + (text.length > 34 ? "..." : "");
+      }
+
+      chat.messages.push({ role: "user", text });
+      els.promptInput.value = "";
+      autoResizeTextarea();
+      saveChats();
+      renderChat();
+
+      state.isGenerating = true;
+      els.sendBtn.disabled = true;
+
+      const loadingEl = document.createElement("div");
+      loadingEl.className = "message assistant";
+      loadingEl.innerHTML = `<div class="bubble">...</div>`;
+      els.chatContainer.appendChild(loadingEl);
+      els.chatContainer.scrollTop = els.chatContainer.scrollHeight;
+
+      try {
+        const historyContents = chat.messages.map((m) => ({
+          role: m.role === "user" ? "user" : "model",
+          parts: [{ text: m.text }]
+        }));
+
+        const res = await fetch("/api/chat-stream", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: buildSystemPrompt(),
+            contents: historyContents
+          })
+        });
+
+        if (!res.ok || !res.body) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error || "Error de conexión");
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        let fullText = "";
+        const bubbleEl = loadingEl.querySelector(".bubble");
+        bubbleEl.textContent = "";
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+
+          const lines = buffer.split("\n\n");
+          buffer = lines.pop() || "";
+
+          for (const line of lines) {
+            if (!line.startsWith("data: ")) continue;
+            const payload = JSON.parse(line.slice(6));
+            if (payload.error) throw new Error(payload.error);
+            if (payload.delta) {
+              fullText += payload.delta;
+              const { main, note } = splitReply(fullText);
+              bubbleEl.innerHTML = "";
+              bubbleEl.appendChild(document.createTextNode(main));
+              if (note) {
+                const noteEl = document.createElement("div");
+                noteEl.className = "sub-note";
+                noteEl.textContent = note;
+                bubbleEl.appendChild(noteEl);
+              }
+              els.chatContainer.scrollTop = els.chatContainer.scrollHeight;
+            }
+          }
+        }
+
+        loadingEl.remove();
+        chat.messages.push({ role: "assistant", text: fullText });
+        saveChats();
+        renderChat();
+      } catch (err) {
+        loadingEl.remove();
+        chat.messages.push({ role: "assistant", text: `⚠️ ${err.message}` });
+        saveChats();
+        renderChat();
+      } finally {
+        state.isGenerating = false;
+        els.sendBtn.disabled = false;
+      }
+    }
+
+    async function startDictation() {
+      if (state.isRecording) return;
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        state.audioChunks = [];
+        state.mediaRecorder = new MediaRecorder(stream);
+
+        state.mediaRecorder.ondataavailable = (e) => {
+          if (e.data.size > 0) state.audioChunks.push(e.data);
+        };
+
+        state.mediaRecorder.onstop = async () => {
+          stream.getTracks().forEach((t) => t.stop());
+          clearInterval(state.dictationTimer);
+          els.dictationBanner.classList.remove("active");
+          els.micBtn.classList.remove("recording");
+          els.micBtnText.textContent = "Dictar";
+          state.isRecording = false;
+
+          const blob = new Blob(state.audioChunks, { type: state.mediaRecorder.mimeType || "audio/webm" });
+          if (blob.size < 200) return;
+
+          els.micBtnText.textContent = "Anotando...";
+          try {
+            const audioBase64 = await blobToBase64(blob);
+            const res = await fetch("/api/transcribe", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                audioBase64,
+                mimeType: blob.type.split(";")[0]
+              })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || "Error");
+            if (data.text) {
+              const cur = els.promptInput.value;
+              els.promptInput.value = cur ? `${cur} ${data.text}` : data.text;
+              autoResizeTextarea();
+              els.promptInput.focus();
+            }
+          } catch (err) {
+            alert(`No se pudo anotar el dictado: ${err.message}`);
+          } finally {
+            els.micBtnText.textContent = "Dictar";
+          }
+        };
+
+        state.mediaRecorder.start();
+        state.isRecording = true;
+        state.dictationSeconds = 0;
+        els.micBtn.classList.add("recording");
+        els.micBtnText.textContent = "Detener";
+        els.dictationBanner.classList.add("active");
+        els.dictationStatus.textContent = "Escuchando... (0s)";
+
+        state.dictationTimer = setInterval(() => {
+          state.dictationSeconds += 1;
+          els.dictationStatus.textContent = `Escuchando... (${state.dictationSeconds}s)`;
+        }, 1000);
+      } catch {
+        alert("Revisa los permisos del micrófono en tu tablet.");
+      }
+    }
+
+    function stopDictation() {
+      if (state.isRecording && state.mediaRecorder && state.mediaRecorder.state !== "inactive") {
+        state.mediaRecorder.stop();
+      }
+    }
+
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result.split(",")[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    function autoResizeTextarea() {
+      els.promptInput.style.height = "auto";
+      els.promptInput.style.height = Math.min(els.promptInput.scrollHeight, 150) + "px";
+    }
+
+    function insertAtCursor(char) {
+      const start = els.promptInput.selectionStart ?? els.promptInput.value.length;
+      const end = els.promptInput.selectionEnd ?? els.promptInput.value.length;
+      const val = els.promptInput.value;
+      els.promptInput.value = val.slice(0, start) + char + val.slice(end);
+      els.promptInput.focus();
+      const pos = start + char.length;
+      els.promptInput.setSelectionRange(pos, pos);
+      autoResizeTextarea();
+    }
+
+    function initKeyboard() {
+      els.andinoKeyboard.innerHTML = "";
+      ANDINO_KEYS.forEach((k) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "key-btn";
+        btn.textContent = k;
+        btn.addEventListener("click", () => insertAtCursor(k));
+        els.andinoKeyboard.appendChild(btn);
+      });
+      const hint = document.createElement("span");
+      hint.className = "key-hint";
+      hint.textContent = "Alfabeto trivocálico (a, i, u)";
+      els.andinoKeyboard.appendChild(hint);
+    }
+
+    els.openSidebarBtn.addEventListener("click", () => {
+      if (window.innerWidth <= 768) els.sidebar.classList.add("open");
+      else els.sidebar.classList.remove("collapsed");
+    });
+
+    els.closeSidebarBtn.addEventListener("click", () => {
+      if (window.innerWidth <= 768) els.sidebar.classList.remove("open");
+      else els.sidebar.classList.add("collapsed");
+    });
+
+    els.newChatBtn.addEventListener("click", createNewChat);
+    els.langSelect.addEventListener("change", (e) => {
+      state.lang = e.target.value;
+      updateHeaderAndModes();
+    });
+    els.immersionToggle.addEventListener("click", () => {
+      state.immersion = !state.immersion;
+      updateHeaderAndModes();
+    });
+
+    els.promptInput.addEventListener("input", autoResizeTextarea);
+    els.promptInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    els.sendBtn.addEventListener("click", sendMessage);
+    els.micBtn.addEventListener("click", () => {
+      if (state.isRecording) stopDictation();
+      else startDictation();
+    });
+    els.annotateBtn.addEventListener("click", stopDictation);
+
+    initKeyboard();
+    updateHeaderAndModes();
+    if (state.chats.length > 0) state.currentChatId = state.chats[0].id;
+    else createNewChat();
+    renderHistory();
+    renderChat();
+  </script>
+</body>
+</html>
